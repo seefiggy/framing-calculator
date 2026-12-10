@@ -76,6 +76,9 @@ details.list>summary::-webkit-details-marker{display:none}
 details.list>summary::after{content:"\203A";color:var(--sub);font-size:22px;transition:transform .2s}
 details[open].list>summary::after{transform:rotate(90deg)}
 .hintrow{padding:2px 16px 10px;font-size:13px;color:var(--sub)}
+.bv{font:700 18px ui-monospace,Menlo,monospace;color:var(--tint);white-space:nowrap}
+.cp{border:0;background:var(--field);color:var(--fg);font:inherit;font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px;cursor:pointer}
+.cp:active{opacity:.7}
 /* floating glass bars */
 #mini{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 6px);z-index:20;border-radius:999px;padding:8px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;
  opacity:0;transform:translateY(-12px);pointer-events:none;transition:opacity .2s,transform .2s;max-width:536px;margin:0 auto}
@@ -121,6 +124,21 @@ details[open].list>summary::after{transform:rotate(90deg)}
  <div class="item"><label>Dailies px</label><div class="ctl two"><input id="tw" class="n" inputmode="numeric" placeholder="1920" aria-label="Dailies width"><span class="x">&times;</span><input id="th" class="n" inputmode="numeric" placeholder="auto" aria-label="Dailies height"></div></div>
 </div>
 
+<div class="gh">Resolve blanking</div>
+<details class="list" id="bk"><summary>Output Sizing &gt; Blanking</summary>
+ <div class="item chev"><label for="bkt">Timeline</label><div class="ctl"><select id="bkt"><option value="0">1920 &times; 1080</option><option value="1">3840 &times; 2160</option><option value="2">4096 &times; 2160</option><option value="c">Custom</option></select></div></div>
+ <div class="item"><label>Timeline px</label><div class="ctl two"><input id="bkw" class="n" inputmode="numeric" value="1920" aria-label="Timeline width"><span class="x">&times;</span><input id="bkh" class="n" inputmode="numeric" value="1080" aria-label="Timeline height"></div></div>
+ <div class="item chev"><label for="bka">Aspect</label><div class="ctl"><select id="bka"></select></div></div>
+ <div class="item"><label>Aspect value</label><div class="ctl"><input id="bkv" inputmode="decimal" aria-label="Blanking aspect value"></div></div>
+ <div class="item"><label>Top</label><div class="ctl"><b class="bv" id="bk_top">--</b><button class="cp" data-k="top">Copy</button></div></div>
+ <div class="item"><label>Right</label><div class="ctl"><b class="bv" id="bk_right">--</b><button class="cp" data-k="right">Copy</button></div></div>
+ <div class="item"><label>Bottom</label><div class="ctl"><b class="bv" id="bk_bottom">--</b><button class="cp" data-k="bottom">Copy</button></div></div>
+ <div class="item"><label>Left</label><div class="ctl"><b class="bv" id="bk_left">--</b><button class="cp" data-k="left">Copy</button></div></div>
+ <div class="item"><label>All four</label><div class="ctl"><button class="cp" data-k="all">Copy all</button></div></div>
+ <div class="hintrow" id="bkinfo"></div>
+ <div class="hintrow">Resolve: Project Settings &gt; Output Sizing &gt; Blanking, Timeline mode. The four values are pixel coordinates of the visible picture edges in timeline resolution, not margin widths. Blanking only adds black and is applied last, after color and sizing.<br><br>H.264 with matte: Deliver &gt; Advanced Settings, leave &ldquo;Disable sizing and blanking output&rdquo; UNCHECKED.<br>Avid DNx without matte: same timeline, CHECK &ldquo;Disable sizing and blanking output&rdquo;.<br>Save these as two Render Presets and queue both from the same timeline.<br><br>The values belong to the timeline resolution. If it changes, recalculate.</div>
+</details>
+
 <div class="gh">Or enter an extraction</div>
 <details class="list" id="direct"><summary>Extraction px or %</summary>
  <div class="item"><label>Extraction px</label><div class="ctl two"><input id="ew" class="n" inputmode="numeric" aria-label="Extraction width"><span class="x">&times;</span><input id="eh" class="n" inputmode="numeric" aria-label="Extraction height"></div></div>
@@ -128,7 +146,7 @@ details[open].list>summary::after{transform:rotate(90deg)}
  <div class="hintrow">Overrides the target aspect. Direct entries are never rounded.</div>
 </details>
 
-<div class="foot">Same math as Framing Calculator 7.38.<br>Nearest even matches the Netflix framing tool. True math keeps the exact decimals.<br>Whole-number ratios (for example 239:100) show the exact ratio; a leading ≈ means approximate.</div>
+<div class="foot">Same math as Framing Calculator 7.39.<br>Nearest even matches the Netflix framing tool. True math keeps the exact decimals.<br>Whole-number ratios (for example 239:100) show the exact ratio; a leading ≈ means approximate.</div>
 </main>
 
 <div id="bar" class="glass"><button id="reset">Reset</button><button id="copy" class="p">Copy Result</button></div>
@@ -188,7 +206,7 @@ function srcAspect(){const w=num("sw"),h=num("sh"),s=num("sq")||1;return w&&h?af
 function setDefaults(){
   $("ars").value=8;$("ar").value=afmt(DCI_239);$("sf").value="0";$("rd").value="near";$("ct").value=0;
   $("sqs").value="1";$("sq").value="1";["ew","eh","ep","tw","th"].forEach(i=>$(i).value="");
-  setZb("fit");$("direct").open=false;
+  setZb("fit");$("direct").open=false;bkDefaults();
   $("mfr").value=0;opts($("mode"),modeKeys());
   const m=modeKeys().indexOf("ALEXA 265 - 6.5K 2.12:1 Open Gate");$("mode").value=m>=0?m:0;
   applyMode();
@@ -197,6 +215,27 @@ $("ars").onchange=()=>{const a=ASPECTS[$("ars").value];if(a[0]==="Source")$("ar"
 $("ar").addEventListener("input",()=>{if(ASPECTS[$("ars").value][0]==="Source"&&$("ar").value!==srcAspect())$("ars").value=ASPECTS.length-1});
 $("sqs").onchange=()=>{if($("sqs").value!=="c")$("sq").value=$("sqs").value;calc()};
 $("sq").addEventListener("input",()=>{$("sqs").value="c"});
+// ---- Resolve Output Blanking ----
+const BK_AR=[["1.33",1.33],["1.37",1.37],["1.66",1.66],["1.78 (16:9)",16/9],["1.85",1.85],["1.89",1.89],["1.90",1.9],["2.00",2],["2.10",2.1],["2.20",2.2],["2.35",2.35],["2.39",2.39],["2.40",2.4]];
+const BK_TL=[[1920,1080],[3840,2160],[4096,2160]];
+let bkRes=null;
+function resolveBlanking(W,H,ar){if(!(W>0&&H>0&&ar>0))throw new Error("Enter a timeline size and an aspect ratio.");let top=0,left=0,mode="none";if(Math.abs(ar-W/H)<1e-9){}else if(ar>W/H){top=(H-W/ar)/2;mode="letterbox"}else{left=(W-H*ar)/2;mode="pillarbox"}return {top,right:W-left,bottom:H-top,left,mode,vw:W-2*left,vh:H-2*top,bar:top||left}}
+function parseAr(t){t=String(t).trim().replace("/",":");if(t.includes(":")){const[a,b]=t.split(":");return parseFloat(a)/parseFloat(b)}return parseFloat(t)}
+$("bka").innerHTML='<option value="t">Target aspect above</option>'+BK_AR.map((a,i)=>`<option value="${i}">${a[0]}</option>`).join("")+'<option value="c">Custom</option>';
+function bkDefaults(){const d=BK_AR.findIndex(a=>a[0]==="2.39");$("bkt").value="0";$("bkw").value="1920";$("bkh").value="1080";$("bka").value=String(d);$("bkv").value=afmt(BK_AR[d][1])}
+$("bkt").onchange=()=>{const t=BK_TL[+$("bkt").value];if(t){$("bkw").value=t[0];$("bkh").value=t[1]}};
+["bkw","bkh"].forEach(i=>$(i).addEventListener("input",()=>{$("bkt").value="c"}));
+$("bka").onchange=()=>{const v=$("bka").value;if(v!=="t"&&v!=="c")$("bkv").value=afmt(BK_AR[+v][1])};
+$("bkv").addEventListener("input",()=>{$("bka").value="c"});
+function blk(){
+  if($("bka").value==="t"){const a=num("ar");$("bkv").value=a>0?afmt(a):""}
+  const keys=["top","right","bottom","left"],W=num("bkw"),H=num("bkh"),ar=parseAr($("bkv").value);
+  try{const b=resolveBlanking(W,H,ar);bkRes=b;keys.forEach(k=>$("bk_"+k).textContent=b[k].toFixed(3));
+    $("bkinfo").textContent=b.mode==="none"?`Aspect equals the timeline (${(W/H).toFixed(3)}:1). No blanking needed.`:`${b.mode==="letterbox"?"Letterbox":"Pillarbox"}: visible picture ${b.vw.toFixed(3)} × ${b.vh.toFixed(3)} px, matte bar ${b.bar.toFixed(3)} px each side.`}
+  catch(e){bkRes=null;keys.forEach(k=>$("bk_"+k).textContent="--");$("bkinfo").textContent=e.message}
+}
+document.querySelectorAll(".cp").forEach(b=>b.onclick=async()=>{if(!bkRes)return;const k=b.dataset.k,keys=["top","right","bottom","left"];const t=k==="all"?keys.map(x=>x[0].toUpperCase()+x.slice(1)+" "+bkRes[x].toFixed(3)).join("\n"):bkRes[k].toFixed(3);
+  try{await navigator.clipboard.writeText(t)}catch(e){prompt("Copy:",t)}const o=b.textContent;b.textContent="Copied";setTimeout(()=>b.textContent=o,1000)});
 function setZb(v){zb=v;document.querySelectorAll("#zbseg button").forEach(b=>b.classList.toggle("on",b.dataset.v===v))}
 document.querySelectorAll("#zbseg button").forEach(b=>b.onclick=()=>{setZb(b.dataset.v);calc()});
 document.querySelectorAll("input,select").forEach(e=>{if(!["mfr","mode"].includes(e.id)){e.addEventListener("input",calc);e.addEventListener("change",calc)}});
@@ -211,6 +250,7 @@ function calc(){
   const hasExt=(num("ew")&&num("eh"))||num("ep");
   if(!hasExt&&ASPECTS[$("ars").value][0]==="Source")$("ar").value=srcAspect();
   chipState();
+  blk();
   $("arw").textContent=num("ar")>0?"= "+wholeRatio(num("ar")):"";
   try{
     const r=solve({sw:num("sw"),sh:num("sh"),tw:num("tw"),th:num("th"),ta:hasExt?null:num("ar"),ew:hasExt?num("ew"):null,eh:hasExt?num("eh"):null,ep:num("ep"),safety:num("sf")||0,squeeze:num("sq")||1,zb,ca:CONTAINERS[$("ct").value][1]||((num("tw")&&num("th"))?num("tw")/num("th"):null),rounding:$("rd").value});
